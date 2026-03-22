@@ -1,0 +1,19 @@
+{
+  "name": "transport-messenger",
+  "version": "1.0.0",
+  "description": "Мессенджер для транспортной компании",
+  "main": "server/app.js",
+  "scripts": {
+    "start": "node server/app.js"
+  },
+  "dependencies": {
+    "bcrypt": "^5.1.1",
+    "better-sqlite3": "^11.7.0",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.1",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^1.4.5-lts.1",
+    "socket.io": "^4.8.1",
+    "web-push": "^3.6.7"
+  }
+}

@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Мессенджер — Диспетчер</title>
+  <link rel="stylesheet" href="/css/common.css">
+  <link rel="stylesheet" href="/css/dispatcher.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#2563eb">
+  <link rel="icon" href="/css/msg-icon.svg">
+  <link rel="apple-touch-icon" href="/css/msg-icon.svg">
+</head>
+<body>
+  <div class="dispatcher-app" id="app">
+    <!-- Шапка -->
+    <div class="dispatcher-header">
+      <h1>Мессенджер</h1>
+      <div class="header-actions">
+        <input type="text" class="search-input" id="searchInput" placeholder="Поиск сообщений...">
+        <span class="user-name" id="userName"></span>
+        <button class="header-btn" id="darkModeBtn" title="Тёмная тема">&#9790;</button>
+        <button class="header-btn" id="logoutBtn">Выход</button>
+      </div>
+    </div>
+
+    <!-- Баннер уведомлений о документах -->
+    <div class="doc-alerts" id="docAlerts" style="display:none"></div>
+
+    <!-- SOS-баннер -->
+    <div class="sos-banner hidden" id="sosBanner">
+      <span class="sos-banner-icon">&#128680;</span>
+      <span class="sos-banner-text" id="sosBannerText"></span>
+      <button class="btn btn-sm btn-danger" id="sosBannerBtn">Перейти к SOS</button>
+    </div>
+
+    <!-- Навигация диспетчера -->
+    <div class="dispatcher-nav" id="dispatcherNav">
+      <button class="nav-tab active" data-section="chat">Чат</button>
+      <button class="nav-tab" data-section="dashboard">Дашборд</button>
+      <button class="nav-tab" data-section="tasks">Задания</button>
+      <button class="nav-tab" data-section="broadcast">Рассылки</button>
+      <button class="nav-tab" data-section="gps">GPS</button>
+      <button class="nav-tab" data-section="shifts">Смены</button>
+      <button class="nav-tab" data-section="fuel">Топливо</button>
+      <button class="nav-tab" data-section="docs">Документы</button>
+      <button class="nav-tab" data-section="vehicles">Транспорт</button>
+      <button class="nav-tab" data-section="salary">Зарплата</button>
+      <button class="nav-tab" data-section="reports">Отчёты</button>
+      <button class="nav-tab" data-section="sos">SOS</button>
+      <button class="nav-tab" data-section="settings">Настройки</button>
+    </div>
+
+    <!-- ===== СЕКЦИЯ: ЧАТ ===== -->
+    <div class="section active" id="sectionChat">
+      <div class="chat-layout">
+        <!-- Боковая панель -->
+        <div class="sidebar">
+          <div class="sidebar-header">
+            <h3>Водители</h3>
+            <button class="add-driver-btn" id="addDriverBtn" title="Добавить водителя">+</button>
+          </div>
+          <div class="drivers-list" id="driversList"></div>
+        </div>
+
+        <!-- Область чата -->
+        <div class="chat-area" id="chatArea">
+          <div class="chat-empty" id="chatEmpty">
+            Выберите водителя для начала общения
+          </div>
+
+          <div class="chat-header hidden" id="chatHeader">
+            <div class="chat-user-info">
+              <h3 id="chatUserName"></h3>
+              <div class="chat-user-status" id="chatUserStatus">офлайн</div>
+            </div>
+            <button class="delete-driver-btn" id="deleteDriverBtn">Удалить</button>
+          </div>
+
+          <!-- Баннер закреплённых сообщений -->
+          <div class="pinned-banner hidden" id="pinnedBanner">
+            <span class="pinned-icon">&#128204;</span>
+            <span class="pinned-text" id="pinnedText"></span>
+            <button class="pinned-close" id="pinnedClose">&times;</button>
+          </div>
+
+          <div class="messages-area hidden" id="messagesArea"></div>
+
+          <div class="typing-indicator hidden" id="typingIndicator"></div>
+
+          <!-- Превью ответа -->
+          <div class="reply-preview hidden" id="replyPreview">
+            <div class="reply-preview-content">
+              <span class="reply-preview-label">Ответ на:</span>
+              <span class="reply-preview-text" id="replyPreviewText"></span>
+            </div>
+            <button class="reply-preview-close" id="replyPreviewClose">&times;</button>
+          </div>
+
+          <div class="file-preview hidden" id="filePreview">
+            <span class="file-name" id="fileName"></span>
+            <button class="remove-file" id="removeFile">&times;</button>
+          </div>
+
+          <div class="input-area hidden" id="inputArea">
+            <input type="file" id="fileInput" accept="image/*,.pdf,.doc,.docx,.mp4,.webm" style="display:none">
+            <button class="attach-btn" id="attachBtn" title="Прикрепить файл">&#128206;</button>
+            <button class="attach-btn" id="voiceBtn" title="Голосовое сообщение">&#127908;</button>
+            <button class="attach-btn" id="videoBtn" title="Видеосообщение">&#127909;</button>
+            <button class="attach-btn" id="templateBtn" title="Шаблоны">&#128196;</button>
+            <textarea id="messageInput" rows="1" placeholder="Сообщение..."></textarea>
+            <label class="priority-label" title="Отметить как срочное">
+              <input type="checkbox" id="priorityCheck"> ❗
+            </label>
+            <button class="send-btn" id="sendBtn" title="Отправить">&#10148;</button>
+          </div>
+
+          <!-- Выпадающий список шаблонов -->
+          <div class="templates-dropdown hidden" id="templatesDropdown">
+            <div class="templates-dropdown-header">Быстрые ответы</div>
+            <div class="templates-dropdown-list" id="templatesDropdownList"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Результаты поиска -->
+      <div class="search-results hidden" id="searchResults">
+        <div class="search-results-header">
+          <h3>Результаты поиска</h3>
+          <button class="btn btn-sm btn-cancel" id="closeSearch">Закрыть</button>
+        </div>
+        <div class="search-results-list" id="searchResultsList"></div>
+      </div>
+    </div>
+
+    <!-- ===== СЕКЦИЯ: ДАШБОРД ===== -->
+    <div class="section" id="sectionDashboard">
+      <div class="section-toolbar">
+        <h2>Дашборд</h2>
+        <span class="dashboard-updated" id="dashboardUpdated"></span>
+      </div>
+      <div class="section-body">
+        <div class="dashboard-cards" id="dashboardCards"></div>
+      </div>
+    </div>
+
+    <!-- ===== СЕКЦИЯ: ЗАДАНИЯ ===== -->
+    <div class="section" id="sectionTasks">
+      <div class="section-toolbar">
+        <h2>Задания</h2>
+        <div style="display:flex;gap:8px;align-items:center">
+          <select class="input" id="taskFilterDriver" style="width:auto">
+            <option value="">Все водители</option>
+          </select>
+          <select class="input" id="taskFilterStatus" style="width:auto">
+            <option value="">Все статусы</option>
+            <option value="new">Новые</option>
+            <option value="accepted">Принятые</option>
+            <option value="in_progress">В работе</option>
+            <option value="done">Выполненные</option>
+            <option value="cancelled">Отменённые</option>
+          </select>
+          <button class="btn btn-primary" id="createTaskBtn">Создать задание</button>
+        </div>
+      </div>
+      <div class="section-body" id="tasksBody"></div>
+    </div>
+
+    <!-- ===== СЕКЦИЯ: РАССЫЛКИ ===== -->
+    <div class="section" id="sectionBroadcast">
+      <div class="section-toolbar">
+        <h2>Рассылки</h2>
+      </div>
+      <div class="section-body">
+        <div class="broadcast-form">
+          <textarea class="input" id="broadcastText" rows="3" placeholder="Текст рассылки всем водителям..."></textarea>
+          <button class="btn btn-primary" id="sendBroadcastBtn">Отправить всем</button>
+        </div>
+        <h3 style="margin:16px 0 8px">История рассылок</h3>
+        <div id="broadcastHistory"></div>
+      </div>
+    </div>
+
+    <!-- ===== СЕКЦИЯ: GPS ===== -->
+    <div class="section" id="sectionGps">
+      <div class="section-toolbar">
+        <h2>GPS-трекинг</h2>
+        <div style="display:flex;gap:8px;align-items:center">
+          <select class="input" id="gpsDriverSelect" style="width:auto">
+            <option value="">Все водители</option>
+          </select>
+          <input type="date" class="input" id="gpsDateFrom" style="width:auto">
+          <input type="date" class="input" id="gpsDateTo" style="width:auto">
+          <button class="btn btn-sm btn-primary" id="gpsShowTrack">Трек</button>
+          <button class="btn btn-sm btn-primary" id="refreshGpsBtn">Обновить</button>
+        </div>
+      </div>
+      <div class="gps-layout">
+        <div id="gpsMap" style="flex:1;min-height:400px"></div>
+        <div class="gps-sidebar" id="gpsBody">
+          <div class="gps-distance-info hidden" id="gpsDistanceInfo"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== СЕКЦИЯ: СМЕНЫ ===== -->
+    <div class="section" id="sectionShifts">
+      <div class="section-toolbar">
+        <h2>Смены</h2>
+        <select class="input" id="shiftFilterDriver" style="width:auto">
+          <option value="">Все водители</option>
+        </select>
+      </div>
+      <div class="section-body" id="shiftsBody"></div>
+    </div>
+
+    <!-- ===== СЕКЦИЯ: ТОПЛИВО ===== -->
+    <div class="section" id="sectionFuel">
+      <div class="section-toolbar">
+        <h2>Топливо</h2>
+        <select class="input" id="fuelFilterDriver" style="width:auto">
+          <option value="">Все водители</option>
+        </select>
+      </div>
+      <div class="section-body" id="fuelBody"></div>
+    </div>
+
+    <!-- ===== СЕКЦИЯ: ДОКУМЕНТЫ ===== -->
+    <div class="section" id="sectionDocs">
+      <div class="section-toolbar">
+        <h2>Документы</h2>
+        <div style="display:flex;gap:8px;align-items:center">
+          <select class="input" id="docFilterDriver" style="width:auto">
+            <option value="">Все водители</option>
+          </select>
+          <button class="btn btn-primary" id="addDocBtn">Добавить</button>
+        </div>
+      </div>
+      <div class="section-body" id="docsBody"></div>
+    </div>
+
+    <!-- ===== СЕКЦИЯ: ТРАНСПОРТ ===== -->
+    <div class="section" id="sectionVehicles">
+      <div class="section-toolbar">
+        <h2>Транспорт</h2>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button class="btn btn-primary" id="addVehicleBtn">Добавить ТС</button>
+        </div>
+      </div>
+      <div class="section-body" id="vehiclesBody"></div>
+      <!-- Подсекция: Обслуживание -->
+      <div class="section-body" id="maintenanceBody" style="border-top:1px solid var(--gray-200)">
+        <div class="section-toolbar" style="padding:12px 0">
+          <h3>Обслуживание / Ремонт</h3>
+          <button class="btn btn-sm btn-primary" id="addMaintenanceBtn">Добавить запись</button>
+        </div>
+        <div id="maintenanceList"></div>
+        <div id="maintenanceUpcoming" style="margin-top:12px"></div>
+      </div>
+    </div>
+
+    <!-- ===== СЕКЦИЯ: ЗАРПЛАТА ===== -->
+    <div class="section" id="sectionSalary">
+      <div class="section-toolbar">
+        <h2>Зарплата</h2>
+        <div style="display:flex;gap:8px;align-items:center">
+          <select class="input" id="salaryFilterDriver" style="width:auto">
+            <option value="">Все водители</option>
+          </select>
+          <button class="btn btn-primary" id="addSalaryBtn">Создать начисление</button>
+        </div>
+      </div>
+      <div class="section-body" id="salaryBody"></div>
+    </div>
+
+    <!-- ===== СЕКЦИЯ: ОТЧЁТЫ ===== -->
+    <div class="section" id="sectionReports">
+      <div class="section-toolbar">
+        <h2>Отчёты</h2>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <input type="date" class="input" id="reportFrom" style="width:auto">
+          <input type="date" class="input" id="reportTo" style="width:auto">
+          <select class="input" id="reportDriver" style="width:auto">
+            <option value="">Все водители</option>
+          </select>
+          <button class="btn btn-sm btn-primary" id="loadReportBtn">Загрузить</button>
+          <button class="btn btn-sm" id="exportCsvBtn" style="background:var(--success);color:#fff">Экспорт CSV</button>
+        </div>
+      </div>
+      <div class="section-body" id="reportsBody">
+        <div class="reports-summary" id="reportsSummary"></div>
+        <div class="reports-charts">
+          <div class="chart-container"><canvas id="chartTasks"></canvas></div>
+          <div class="chart-container"><canvas id="chartFuel"></canvas></div>
+          <div class="chart-container"><canvas id="chartHours"></canvas></div>
+        </div>
+        <h3 style="margin:16px 0 8px">Рейтинг водителей</h3>
+        <div id="driversRating"></div>
+      </div>
+    </div>
+
+    <!-- ===== СЕКЦИЯ: SOS ===== -->
+    <div class="section" id="sectionSos">
+      <div class="section-toolbar">
+        <h2>SOS-сигналы</h2>
+        <button class="btn btn-sm btn-primary" id="refreshSosBtn">Обновить</button>
+      </div>
+      <div class="sos-layout">
+        <div class="section-body" id="sosBody" style="flex:1"></div>
+        <div id="sosMap" style="width:400px;min-height:300px"></div>
+      </div>
+    </div>
+
+    <!-- ===== СЕКЦИЯ: НАСТРОЙКИ ===== -->
+    <div class="section" id="sectionSettings">
+      <div class="section-toolbar">
+        <h2>Настройки</h2>
+      </div>
+      <div class="section-body" id="settingsBody">
+        <!-- Подсекции настроек -->
+        <div class="settings-tabs">
+          <button class="settings-tab active" data-stab="webhooks">Вебхуки</button>
+          <button class="settings-tab" data-stab="backups">Бэкапы</button>
+          <button class="settings-tab" data-stab="templates">Шаблоны</button>
+          <button class="settings-tab" data-stab="appearance">Внешний вид</button>
+        </div>
+        <div class="settings-panel active" id="settingsWebhooks">
+          <button class="btn btn-sm btn-primary" id="addWebhookBtn" style="margin-bottom:12px">Добавить вебхук</button>
+          <div id="webhooksList"></div>
+        </div>
+        <div class="settings-panel" id="settingsBackups">
+          <button class="btn btn-sm btn-primary" id="createBackupBtn" style="margin-bottom:12px">Создать бэкап</button>
+          <div id="backupsList"></div>
+        </div>
+        <div class="settings-panel" id="settingsTemplates">
+          <button class="btn btn-sm btn-primary" id="addTemplateBtn" style="margin-bottom:12px">Добавить шаблон</button>
+          <div id="templatesList"></div>
+        </div>
+        <div class="settings-panel" id="settingsAppearance">
+          <div class="form-group">
+            <label>
+              <input type="checkbox" id="darkModeToggle"> Тёмная тема
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно добавления водителя -->
+  <div class="modal-overlay" id="addDriverModal">
+    <div class="modal">
+      <h3>Добавить водителя</h3>
+      <div id="modalError" class="error-message"></div>
+      <form id="addDriverForm">
+        <div class="form-group">
+          <label>Имя (отображаемое)</label>
+          <input type="text" class="input" id="driverDisplayName" placeholder="Иванов А.В." required>
+        </div>
+        <div class="form-group">
+          <label>Логин</label>
+          <input type="text" class="input" id="driverUsername" placeholder="ivanov" required>
+        </div>
+        <div class="form-group">
+          <label>Пароль</label>
+          <input type="password" class="input" id="driverPassword" placeholder="Мин. 4 символа" required minlength="4">
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-cancel" id="cancelAddDriver">Отмена</button>
+          <button type="submit" class="btn btn-primary">Добавить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Модальное окно создания задания -->
+  <div class="modal-overlay" id="createTaskModal">
+    <div class="modal" style="width:440px">
+      <h3>Новое задание</h3>
+      <form id="createTaskForm">
+        <div class="form-group">
+          <label>Водитель</label>
+          <select class="input" id="taskDriver" required></select>
+        </div>
+        <div class="form-group">
+          <label>Название</label>
+          <input type="text" class="input" id="taskTitle" placeholder="Перевозка груза" required>
+        </div>
+        <div class="form-group">
+          <label>Описание</label>
+          <textarea class="input" id="taskDescription" rows="2" placeholder="Подробности..."></textarea>
+        </div>
+        <div class="form-group" style="display:flex;gap:8px">
+          <div style="flex:1">
+            <label>Откуда</label>
+            <input type="text" class="input" id="taskFrom" placeholder="Москва">
+          </div>
+          <div style="flex:1">
+            <label>Куда</label>
+            <input type="text" class="input" id="taskTo" placeholder="Казань">
+          </div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-cancel" id="cancelCreateTask">Отмена</button>
+          <button type="submit" class="btn btn-primary">Создать</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Модальное окно добавления документа -->
+  <div class="modal-overlay" id="addDocModal">
+    <div class="modal" style="width:440px">
+      <h3>Добавить документ</h3>
+      <form id="addDocForm">
+        <div class="form-group">
+          <label>Водитель</label>
+          <select class="input" id="docDriver" required></select>
+        </div>
+        <div class="form-group">
+          <label>Тип</label>
+          <select class="input" id="docType" required>
+            <option value="license">Права</option>
+            <option value="sts">СТС</option>
+            <option value="insurance">ОСАГО</option>
+            <option value="medical">Медосмотр</option>
+            <option value="other">Другое</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Название</label>
+          <input type="text" class="input" id="docTitle" placeholder="Водительское удостоверение" required>
+        </div>
+        <div class="form-group">
+          <label>Срок действия</label>
+          <input type="date" class="input" id="docExpires">
+        </div>
+        <div class="form-group">
+          <label>Файл (фото/скан)</label>
+          <input type="file" id="docFile" accept="image/*,.pdf">
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-cancel" id="cancelAddDoc">Отмена</button>
+          <button type="submit" class="btn btn-primary">Добавить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Модальное окно транспортного средства -->
+  <div class="modal-overlay" id="vehicleModal">
+    <div class="modal" style="width:440px">
+      <h3 id="vehicleModalTitle">Добавить ТС</h3>
+      <form id="vehicleForm">
+        <input type="hidden" id="vehicleId">
+        <div class="form-group">
+          <label>Гос. номер</label>
+          <input type="text" class="input" id="vehiclePlate" placeholder="А123БВ777" required>
+        </div>
+        <div class="form-group" style="display:flex;gap:8px">
+          <div style="flex:1">
+            <label>Марка</label>
+            <input type="text" class="input" id="vehicleBrand" placeholder="КАМАЗ">
+          </div>
+          <div style="flex:1">
+            <label>Модель</label>
+            <input type="text" class="input" id="vehicleModel" placeholder="65115">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Год выпуска</label>
+          <input type="number" class="input" id="vehicleYear" placeholder="2020">
+        </div>
+        <div class="form-group">
+          <label>Пробег (км)</label>
+          <input type="number" class="input" id="vehicleOdometer" placeholder="150000">
+        </div>
+        <div class="form-group">
+          <label>Водитель</label>
+          <select class="input" id="vehicleDriver">
+            <option value="">Не назначен</option>
+          </select>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-cancel" id="cancelVehicle">Отмена</button>
+          <button type="submit" class="btn btn-primary">Сохранить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Модальное окно обслуживания -->
+  <div class="modal-overlay" id="maintenanceModal">
+    <div class="modal" style="width:440px">
+      <h3>Добавить запись обслуживания</h3>
+      <form id="maintenanceForm">
+        <div class="form-group">
+          <label>Транспорт</label>
+          <select class="input" id="maintenanceVehicle" required></select>
+        </div>
+        <div class="form-group">
+          <label>Тип работ</label>
+          <input type="text" class="input" id="maintenanceType" placeholder="Замена масла" required>
+        </div>
+        <div class="form-group">
+          <label>Описание</label>
+          <textarea class="input" id="maintenanceDesc" rows="2" placeholder="Подробности..."></textarea>
+        </div>
+        <div class="form-group" style="display:flex;gap:8px">
+          <div style="flex:1">
+            <label>Стоимость (₽)</label>
+            <input type="number" class="input" id="maintenanceCost" placeholder="5000">
+          </div>
+          <div style="flex:1">
+            <label>Пробег (км)</label>
+            <input type="number" class="input" id="maintenanceMileage" placeholder="150000">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Следующее ТО (дата)</label>
+          <input type="date" class="input" id="maintenanceNext">
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-cancel" id="cancelMaintenance">Отмена</button>
+          <button type="submit" class="btn btn-primary">Добавить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Модальное окно зарплаты -->
+  <div class="modal-overlay" id="salaryModal">
+    <div class="modal" style="width:480px">
+      <h3>Создать начисление</h3>
+      <form id="salaryForm">
+        <div class="form-group">
+          <label>Водитель</label>
+          <select class="input" id="salaryDriver" required></select>
+        </div>
+        <div class="form-group" style="display:flex;gap:8px">
+          <div style="flex:1">
+            <label>Период с</label>
+            <input type="date" class="input" id="salaryFrom" required>
+          </div>
+          <div style="flex:1">
+            <label>Период по</label>
+            <input type="date" class="input" id="salaryTo" required>
+          </div>
+        </div>
+        <div class="form-group" style="display:flex;gap:8px">
+          <div style="flex:1">
+            <label>Оклад (₽)</label>
+            <input type="number" class="input" id="salaryBase" placeholder="50000">
+          </div>
+          <div style="flex:1">
+            <label>Бонус (₽)</label>
+            <input type="number" class="input" id="salaryBonus" placeholder="0" value="0">
+          </div>
+          <div style="flex:1">
+            <label>Штраф (₽)</label>
+            <input type="number" class="input" id="salaryPenalty" placeholder="0" value="0">
+          </div>
+        </div>
+        <div class="form-group">
+          <button type="button" class="btn btn-sm" id="salaryCalcBtn" style="background:var(--gray-200);color:var(--gray-700)">Рассчитать автоматически</button>
+          <div class="salary-calc-result hidden" id="salaryCalcResult"></div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-cancel" id="cancelSalary">Отмена</button>
+          <button type="submit" class="btn btn-primary">Создать</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Модальное окно вебхука -->
+  <div class="modal-overlay" id="webhookModal">
+    <div class="modal" style="width:440px">
+      <h3 id="webhookModalTitle">Добавить вебхук</h3>
+      <form id="webhookForm">
+        <input type="hidden" id="webhookId">
+        <div class="form-group">
+          <label>URL</label>
+          <input type="url" class="input" id="webhookUrl" placeholder="https://example.com/webhook" required>
+        </div>
+        <div class="form-group">
+          <label>Событие</label>
+          <input type="text" class="input" id="webhookEvent" placeholder="message:new" required>
+        </div>
+        <div class="form-group">
+          <label>
+            <input type="checkbox" id="webhookActive" checked> Активен
+          </label>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-cancel" id="cancelWebhook">Отмена</button>
+          <button type="submit" class="btn btn-primary">Сохранить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Модальное окно шаблона -->
+  <div class="modal-overlay" id="templateModal">
+    <div class="modal" style="width:440px">
+      <h3 id="templateModalTitle">Добавить шаблон</h3>
+      <form id="templateForm">
+        <input type="hidden" id="templateId">
+        <div class="form-group">
+          <label>Название</label>
+          <input type="text" class="input" id="templateTitle" placeholder="Приветствие" required>
+        </div>
+        <div class="form-group">
+          <label>Текст шаблона</label>
+          <textarea class="input" id="templateText" rows="3" placeholder="Добрый день! Ваш рейс..." required></textarea>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-cancel" id="cancelTemplate">Отмена</button>
+          <button type="submit" class="btn btn-primary">Сохранить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Контекстное меню сообщения -->
+  <div class="context-menu hidden" id="contextMenu">
+    <div class="context-menu-item" id="ctxReply">&#8617; Ответить</div>
+    <div class="context-menu-item" id="ctxReact">&#128522; Реакция</div>
+    <div class="context-menu-item" id="ctxPin">&#128204; Закрепить</div>
+    <div class="context-menu-item" id="ctxForward">&#10132; Переслать</div>
+    <div class="context-menu-item ctx-own-only" id="ctxEdit">&#9998; Редактировать</div>
+    <div class="context-menu-item ctx-own-only ctx-danger" id="ctxDelete">&#128465; Удалить</div>
+  </div>
+
+  <!-- Панель эмодзи-реакций -->
+  <div class="emoji-picker hidden" id="emojiPicker">
+    <span class="emoji-option" data-emoji="👍">👍</span>
+    <span class="emoji-option" data-emoji="✅">✅</span>
+    <span class="emoji-option" data-emoji="❌">❌</span>
+    <span class="emoji-option" data-emoji="❗">❗</span>
+    <span class="emoji-option" data-emoji="😊">😊</span>
+    <span class="emoji-option" data-emoji="👀">👀</span>
+  </div>
+
+  <!-- Контекстное меню пересылки -->
+  <div class="forward-menu hidden" id="forwardMenu">
+    <div class="forward-menu-title">Переслать:</div>
+    <div class="forward-menu-list" id="forwardMenuList"></div>
+  </div>
+
+  <!-- Превью видеозаписи -->
+  <div class="video-preview-overlay hidden" id="videoPreviewOverlay">
+    <div class="video-preview-box">
+      <video id="videoPreviewPlayer" autoplay muted></video>
+      <div class="video-preview-controls">
+        <button class="btn btn-danger btn-sm" id="videoRecordStop">&#9632; Остановить</button>
+        <button class="btn btn-cancel btn-sm" id="videoRecordCancel">Отмена</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/socket-client.js"></script>
+  <script src="/js/file-upload.js"></script>
+  <script src="/js/notifications.js"></script>
+  <script src="/js/push-subscribe.js"></script>
+  <script src="/js/dispatcher.js"></script>
+</body>
+</html>

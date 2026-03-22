@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Мессенджер — Водитель</title>
+  <link rel="stylesheet" href="/css/common.css">
+  <link rel="stylesheet" href="/css/driver.css">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#2563eb">
+  <link rel="icon" href="/css/msg-icon.svg">
+  <link rel="apple-touch-icon" href="/css/msg-icon.svg">
+</head>
+<body>
+  <div class="driver-app" id="app">
+    <!-- Шапка -->
+    <div class="driver-header">
+      <div>
+        <h2 id="headerTitle">Диспетчер</h2>
+        <div class="status" id="dispatcherStatus">офлайн</div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <!-- SOS кнопка — всегда видна в шапке -->
+        <button class="sos-btn" id="sosBtn" title="SOS">SOS</button>
+        <button class="logout-btn" id="shiftBtn" title="Смена">--:--</button>
+        <button class="logout-btn" id="menuBtn">Меню</button>
+        <button class="logout-btn" id="logoutBtn">Выход</button>
+      </div>
+    </div>
+
+    <!-- Навигация — табы -->
+    <div class="driver-tabs" id="driverTabs">
+      <button class="tab active" data-tab="chat">Чат</button>
+      <button class="tab" data-tab="tasks">Задания</button>
+      <button class="tab" data-tab="fuel">Топливо</button>
+      <button class="tab" data-tab="docs">Документы</button>
+      <button class="tab" data-tab="vehicle">ТС</button>
+      <button class="tab" data-tab="inspect">Осмотр</button>
+    </div>
+
+    <!-- Статус подключения -->
+    <div class="connection-status" id="connectionStatus">
+      Нет соединения с сервером...
+    </div>
+
+    <!-- ===== ВКЛАДКА: ЧАТ ===== -->
+    <div class="tab-content active" id="tabChat">
+      <div class="messages-area" id="messagesArea"></div>
+      <div class="typing-indicator" id="typingIndicator"></div>
+
+      <!-- Шаблоны быстрых ответов (загружаются с сервера) -->
+      <div class="quick-replies" id="quickReplies"></div>
+
+      <div class="file-preview" id="filePreview">
+        <span class="file-name" id="fileName"></span>
+        <button class="remove-file" id="removeFile">&times;</button>
+      </div>
+
+      <!-- Превью ответа на сообщение -->
+      <div class="reply-preview" id="replyPreview">
+        <div class="reply-preview-content">
+          <span class="reply-preview-text" id="replyPreviewText"></span>
+        </div>
+        <button class="reply-preview-close" id="replyPreviewClose">&times;</button>
+      </div>
+
+      <!-- Превью редактирования -->
+      <div class="edit-preview" id="editPreview">
+        <div class="edit-preview-content">
+          <span class="edit-preview-label">Редактирование</span>
+          <span class="edit-preview-text" id="editPreviewText"></span>
+        </div>
+        <button class="edit-preview-close" id="editPreviewClose">&times;</button>
+      </div>
+
+      <div class="input-area">
+        <input type="file" id="fileInput" accept="image/*,.pdf,.doc,.docx" capture="environment" style="display:none">
+        <input type="file" id="videoInput" accept="video/*" capture="environment" style="display:none">
+        <button class="attach-btn" id="attachBtn" title="Прикрепить файл">&#128206;</button>
+        <button class="attach-btn" id="voiceBtn" title="Голосовое сообщение">&#127908;</button>
+        <button class="attach-btn" id="videoRecordBtn" title="Видеосообщение">&#127909;</button>
+        <textarea id="messageInput" rows="1" placeholder="Сообщение..."></textarea>
+        <button class="attach-btn priority-toggle" id="priorityToggle" title="Пометить как приоритетное">&#10071;</button>
+        <button class="send-btn" id="sendBtn" title="Отправить">&#10148;</button>
+      </div>
+    </div>
+
+    <!-- ===== ВКЛАДКА: ЗАДАНИЯ ===== -->
+    <div class="tab-content" id="tabTasks">
+      <div class="tab-scroll" id="tasksList"></div>
+    </div>
+
+    <!-- ===== ВКЛАДКА: ТОПЛИВО ===== -->
+    <div class="tab-content" id="tabFuel">
+      <div class="tab-scroll">
+        <form id="fuelForm" class="card-form">
+          <h3>Заправка</h3>
+          <div class="form-group">
+            <label>Литры</label>
+            <input type="number" step="0.1" class="input" id="fuelLiters" placeholder="45.5" required>
+          </div>
+          <div class="form-group">
+            <label>Стоимость (руб)</label>
+            <input type="number" step="0.01" class="input" id="fuelCost" placeholder="2500">
+          </div>
+          <div class="form-group">
+            <label>Пробег (км)</label>
+            <input type="number" class="input" id="fuelOdometer" placeholder="125430">
+          </div>
+          <div class="form-group">
+            <label>Заметка</label>
+            <input type="text" class="input" id="fuelNote" placeholder="АЗС, город...">
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%">Записать</button>
+        </form>
+        <h3 style="padding:16px 16px 8px">История</h3>
+        <div id="fuelList"></div>
+      </div>
+    </div>
+
+    <!-- ===== ВКЛАДКА: ДОКУМЕНТЫ ===== -->
+    <div class="tab-content" id="tabDocs">
+      <div class="tab-scroll" id="docsList"></div>
+    </div>
+
+    <!-- ===== ВКЛАДКА: ТРАНСПОРТНОЕ СРЕДСТВО ===== -->
+    <div class="tab-content" id="tabVehicle">
+      <div class="tab-scroll">
+        <!-- Информация о ТС -->
+        <div id="vehicleInfo" class="card-form">
+          <h3>Транспортное средство</h3>
+          <div class="empty-state" id="vehicleEmpty">Загрузка...</div>
+          <div id="vehicleDetails" style="display:none"></div>
+        </div>
+
+        <!-- Сообщить о поломке -->
+        <div class="card-form" style="margin-top:12px">
+          <h3>Сообщить о поломке</h3>
+          <form id="breakdownForm">
+            <div class="form-group">
+              <label>Описание</label>
+              <textarea class="input" id="breakdownDesc" rows="3" placeholder="Опишите неисправность..." required></textarea>
+            </div>
+            <div class="form-group">
+              <label>Серьёзность</label>
+              <select class="input" id="breakdownSeverity">
+                <option value="low">Низкая</option>
+                <option value="medium" selected>Средняя</option>
+                <option value="high">Высокая</option>
+                <option value="critical">Критическая</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Фото</label>
+              <input type="file" id="breakdownPhoto" accept="image/*" capture="environment">
+            </div>
+            <div class="form-group">
+              <label>GPS (авто)</label>
+              <input type="text" class="input" id="breakdownGps" readonly placeholder="Определяется...">
+            </div>
+            <button type="submit" class="btn btn-danger" style="width:100%">Отправить</button>
+          </form>
+        </div>
+
+        <!-- Пробег -->
+        <div class="card-form" style="margin-top:12px">
+          <h3>Пробег</h3>
+          <form id="mileageForm">
+            <div class="form-group">
+              <label>Одометр (км)</label>
+              <input type="number" class="input" id="mileageOdometer" placeholder="125430" required>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%">Записать</button>
+          </form>
+          <h4 style="margin-top:12px">История</h4>
+          <div id="mileageList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== ВКЛАДКА: ОСМОТР ===== -->
+    <div class="tab-content" id="tabInspect">
+      <div class="tab-scroll">
+        <!-- Статус сегодняшнего осмотра -->
+        <div id="inspectionStatus" class="inspection-status-banner" style="display:none"></div>
+
+        <form id="inspectionForm" class="card-form">
+          <h3>Предрейсовый осмотр</h3>
+
+          <div class="inspection-checklist" id="inspectionChecklist">
+            <label class="check-item"><input type="checkbox" name="tires" checked><span>Шины</span><button type="button" class="check-photo-btn" data-item="tires" style="display:none">Фото</button></label>
+            <label class="check-item"><input type="checkbox" name="brakes" checked><span>Тормоза</span><button type="button" class="check-photo-btn" data-item="brakes" style="display:none">Фото</button></label>
+            <label class="check-item"><input type="checkbox" name="lights" checked><span>Фары</span><button type="button" class="check-photo-btn" data-item="lights" style="display:none">Фото</button></label>
+            <label class="check-item"><input type="checkbox" name="mirrors" checked><span>Зеркала</span><button type="button" class="check-photo-btn" data-item="mirrors" style="display:none">Фото</button></label>
+            <label class="check-item"><input type="checkbox" name="oil" checked><span>Масло</span><button type="button" class="check-photo-btn" data-item="oil" style="display:none">Фото</button></label>
+            <label class="check-item"><input type="checkbox" name="coolant" checked><span>Охлаждающая жидкость</span><button type="button" class="check-photo-btn" data-item="coolant" style="display:none">Фото</button></label>
+            <label class="check-item"><input type="checkbox" name="first_aid" checked><span>Аптечка</span><button type="button" class="check-photo-btn" data-item="first_aid" style="display:none">Фото</button></label>
+            <label class="check-item"><input type="checkbox" name="fire_ext" checked><span>Огнетушитель</span><button type="button" class="check-photo-btn" data-item="fire_ext" style="display:none">Фото</button></label>
+            <label class="check-item"><input type="checkbox" name="warning_sign" checked><span>Знак аварийной остановки</span><button type="button" class="check-photo-btn" data-item="warning_sign" style="display:none">Фото</button></label>
+          </div>
+
+          <div class="form-group" style="margin-top:12px">
+            <label>Одометр (км)</label>
+            <input type="number" class="input" id="inspectionOdometer" placeholder="125430" required>
+          </div>
+
+          <div class="form-group">
+            <label>Заметки</label>
+            <textarea class="input" id="inspectionNotes" rows="3" placeholder="Дополнительные замечания..."></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width:100%">Отправить осмотр</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Контекстное меню сообщения (long-press) -->
+  <div class="context-menu" id="contextMenu">
+    <button class="ctx-btn" data-action="reply">Ответить</button>
+    <button class="ctx-btn" data-action="react">Реакция</button>
+    <button class="ctx-btn ctx-own-only" data-action="edit">Редактировать</button>
+    <button class="ctx-btn ctx-own-only" data-action="delete">Удалить</button>
+  </div>
+
+  <!-- Панель эмодзи-реакций -->
+  <div class="emoji-picker" id="emojiPicker">
+    <button class="emoji-btn" data-emoji="👍">👍</button>
+    <button class="emoji-btn" data-emoji="✅">✅</button>
+    <button class="emoji-btn" data-emoji="❌">❌</button>
+    <button class="emoji-btn" data-emoji="❗">❗</button>
+    <button class="emoji-btn" data-emoji="😊">😊</button>
+  </div>
+
+  <!-- Модальное окно подписи -->
+  <div class="modal-overlay" id="signatureModal">
+    <div class="modal" style="max-width:420px">
+      <h3>Электронная подпись</h3>
+      <canvas id="signatureCanvas" width="380" height="200"></canvas>
+      <div class="btn-row">
+        <button class="btn btn-cancel" id="signatureClear">Очистить</button>
+        <button class="btn btn-primary" id="signatureSave">Подписать</button>
+        <button class="btn btn-cancel" id="signatureClose">Отмена</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Меню настроек -->
+  <div class="modal-overlay" id="menuModal">
+    <div class="modal">
+      <h3>Настройки</h3>
+      <div class="form-group">
+        <label><input type="checkbox" id="darkModeToggle"> Тёмная тема</label>
+      </div>
+      <div class="form-group">
+        <label><input type="checkbox" id="gpsToggle"> Отправлять GPS</label>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-cancel" id="closeMenu">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/socket-client.js"></script>
+  <script src="/js/file-upload.js"></script>
+  <script src="/js/notifications.js"></script>
+  <script src="/js/push-subscribe.js"></script>
+  <script src="/js/driver.js"></script>
+</body>
+</html>
